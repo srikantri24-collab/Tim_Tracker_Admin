@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1f1a">
+<meta name="robots" content="noindex,nofollow">
+<title>Tim Tracker · Admin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310b981'/%3E%3Cpath d='M32 12c-8 0-14 6-14 14 0 10 14 26 14 26s14-16 14-26c0-8-6-14-14-14zm0 19a5 5 0 1 1 0-10 5 5 0 0 1 0 10z' fill='white'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="css/app.css?v=1">
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section id="login" class="login hidden">
+  <div class="login-card">
+    <div class="brand big"><span class="logo">📍</span><div><b>Tim Tracker</b><small>Support Vgreen · Admin</small></div></div>
+    <form id="loginForm" autocomplete="on">
+      <label>Email admin<input id="lgEmail" type="email" autocomplete="username" required></label>
+      <label>Password<input id="lgPass" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary wide" type="submit" id="lgBtn">Masuk</button>
+      <p class="err" id="lgErr"></p>
+      <button class="link" type="button" id="lgReset">Lupa password?</button>
+    </form>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="brand"><span class="logo">📍</span><div><b>Tim Tracker</b><small>Support Vgreen</small></div></div>
+    <div class="top-right">
+      <span class="pill" id="botPill" title="Status bot WA">Bot: …</span>
+      <button class="icon-btn" id="logoutBtn" title="Keluar">⎋</button>
+    </div>
+  </header>
+
+  <nav class="nav" id="nav">
+    <button data-v="map" class="on"><i>🗺️</i><span>Peta Live</span></button>
+    <button data-v="assign"><i>📋</i><span>Penugasan</span></button>
+    <button data-v="team"><i>👥</i><span>Tim</span></button>
+    <button data-v="tpl"><i>💬</i><span>Teguran</span></button>
+    <button data-v="ctrl"><i>🛡️</i><span>Pengendali</span></button>
+    <button data-v="set"><i>⚙️</i><span>Pengaturan</span></button>
+  </nav>
+
+  <main>
+    <!-- PETA -->
+    <section class="view on" id="v-map">
+      <div class="map-wrap">
+        <div id="map"></div>
+        <div class="alerts" id="alerts"></div>
+        <div class="route-bar hidden" id="routeBar">
+          <span id="routeInfo"></span>
+          <input type="date" id="routeDate">
+          <button class="btn sm" id="routeClose">Tutup rute</button>
+        </div>
+      </div>
+      <aside class="side">
+        <div class="side-head">
+          <h2>Tim hari ini</h2>
+          <span class="muted" id="todayLbl"></span>
+        </div>
+        <div class="stats" id="stats"></div>
+        <div id="cards"></div>
+        <h3 class="sub">Semua perangkat</h3>
+        <div id="devCards"></div>
+      </aside>
+    </section>
+
+    <!-- PENUGASAN -->
+    <section class="view" id="v-assign">
+      <div class="page">
+        <div class="page-head">
+          <h2>Penugasan Harian</h2>
+          <div class="row gap">
+            <input type="date" id="asDate">
+            <button class="btn" id="asCopy" title="Salin penugasan dari hari sebelumnya">Salin dari kemarin</button>
+            <button class="btn primary" id="asNew">+ Tambah lokasi</button>
+          </div>
+        </div>
+        <p class="hint">Isi nama site, tempel link Google Maps, lalu pilih anggota tim. Satu tim boleh punya beberapa lokasi (area kerja). Tim dianggap <b>sudah sampai</b> kalau berada dalam radius dari salah satu lokasinya.</p>
+        <div id="asList" class="grid"></div>
+      </div>
+    </section>
+
+    <!-- TIM -->
+    <section class="view" id="v-team">
+      <div class="page">
+        <div class="page-head">
+          <h2>Anggota Tim</h2>
+          <div class="row gap"><button class="btn" id="tmBulk">Tempel daftar</button><button class="btn primary" id="tmNew">+ Tambah anggota</button></div>
+        </div>
+        <p class="hint">Nomor WA dipakai untuk men-tag di grup dan mencocokkan HP yang sudah install aplikasi.</p>
+        <div id="tmList" class="table"></div>
+        <h3 class="sub">Perangkat yang belum cocok dengan anggota</h3>
+        <div id="tmUnknown" class="table"></div>
+      </div>
+    </section>
+
+    <!-- TEGURAN -->
+    <section class="view" id="v-tpl">
+      <div class="page">
+        <div class="page-head"><h2>Kalimat Teguran</h2></div>
+        <p class="hint">Bot memilih kalimat secara <b>acak</b> supaya tidak terlihat spam. Kode yang bisa dipakai:
+          <code>{tag}</code> nama yang di-tag, <code>{site}</code> nama lokasi, <code>{jarak}</code> jarak sekarang, <code>{nama}</code> nama tanpa tag.</p>
+        <div class="two">
+          <div class="panel">
+            <h3>🚨 Belum sampai <span class="count" id="cntRemind"></span></h3>
+            <div class="tpl-add">
+              <textarea id="tplRemind" rows="2" placeholder="Contoh: {tag} masih {jarak} dari {site}, gas ya"></textarea>
+              <button class="btn primary" data-add="remind">Tambah</button>
+            </div>
+            <div id="tplRemindList"></div>
+          </div>
+          <div class="panel">
+            <h3>✅ Sudah sampai <span class="count" id="cntArrive"></span></h3>
+            <div class="tpl-add">
+              <textarea id="tplArrive" rows="2" placeholder="Contoh: Mantap {tag}, sudah sampai {site} ✅"></textarea>
+              <button class="btn primary" data-add="arrive">Tambah</button>
+            </div>
+            <div id="tplArriveList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PENGENDALI -->
+    <section class="view" id="v-ctrl">
+      <div class="page narrow">
+        <div class="page-head"><h2>Pengendali Bot</h2></div>
+        <p class="hint">Hanya nomor di daftar ini yang bisa memerintah bot lewat <b>chat pribadi (japri)</b>. Chat dari nomor lain dan semua chat di grup diabaikan bot.</p>
+        <form class="panel row gap wrap" id="ctrlForm">
+          <input id="ctrlName" placeholder="Nama (mis. CEO)" required>
+          <input id="ctrlPhone" placeholder="Nomor WA (08xx)" inputmode="tel" required>
+          <button class="btn primary" type="submit">Tambah</button>
+        </form>
+        <div id="ctrlList" class="table"></div>
+        <div class="panel help">
+          <h3>Perintah bot (kirim lewat japri ke nomor bot)</h3>
+          <ul class="cmds">
+            <li><code>cek tim</code> rekap posisi semua tim + mulai teguran di grup untuk yang belum sampai</li>
+            <li><code>cek boy</code> posisi satu orang</li>
+            <li><code>posisi boy</code> kirim titik lokasi Boy (bisa dibuka di Maps)</li>
+            <li><code>stop</code> hentikan teguran hari ini</li>
+            <li><code>bot pause</code> / <code>bot lanjut</code> matikan / nyalakan teguran sementara</li>
+            <li><code>menu</code> daftar perintah</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- PENGATURAN -->
+    <section class="view" id="v-set">
+      <div class="page narrow">
+        <div class="page-head"><h2>Pengaturan</h2></div>
+        <form class="panel form-grid" id="cfgForm">
+          <label>Radius "sudah sampai" (meter)<input type="number" min="5" max="2000" name="radius"></label>
+          <label>HP tim kirim lokasi tiap (menit)<input type="number" min="1" max="60" name="sendMin"></label>
+          <label>Jarak antar teguran (menit)<input type="number" min="5" max="180" name="remindMin"></label>
+          <label>Maksimal teguran per tim per hari<input type="number" min="1" max="50" name="remindMax"></label>
+          <label>Dianggap offline setelah (menit)<input type="number" min="5" max="240" name="offlineMin"></label>
+          <label>Nama grup WA<input name="group"></label>
+          <label>Teguran aktif dari jam<input type="time" name="activeFrom"></label>
+          <label>sampai jam<input type="time" name="activeTo"></label>
+          <div class="full row gap"><button class="btn primary" type="submit">Simpan pengaturan</button><span class="muted" id="cfgMsg"></span></div>
+        </form>
+
+        <div class="panel">
+          <h3>🤖 Status bot WA</h3>
+          <div id="botInfo" class="kv"></div>
+        </div>
+
+        <div class="panel">
+          <h3>📲 Aplikasi untuk HP tim</h3>
+          <div id="apkInfo" class="kv"></div>
+        </div>
+
+        <div class="panel">
+          <h3>📝 Aktivitas bot terakhir</h3>
+          <div id="logList" class="log"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ MODAL ============ -->
+<div class="modal hidden" id="modal"><div class="modal-card" id="modalCard"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>
