@@ -650,10 +650,20 @@ function fillCfgForm() {
   const f = $('#cfgForm');
   if (!f || f.contains(document.activeElement)) return;
   for (const k of ['radius', 'sendMin', 'remindMin', 'remindMax', 'offlineMin', 'group', 'activeFrom', 'activeTo']) if (f[k]) f[k].value = S.cfg[k] ?? '';
-  const u = S.cfg.apkUrl;
-  $('#apkInfo').innerHTML = `<dl class="kv"><dt>Versi terbaru</dt><dd>${S.cfg.apkVer || '-'}</dd>
+  renderApk();
+}
+let apkInfo = null;
+async function renderApk() {
+  if (!apkInfo) {
+    try { apkInfo = await (await fetch('download/version.json?t=' + Date.now())).json(); } catch { apkInfo = {}; }
+  }
+  const u = apkInfo.url ? new URL(apkInfo.url, location.href).href : '';
+  $('#apkInfo').innerHTML = `<dl class="kv"><dt>Versi terbaru</dt><dd>${esc(apkInfo.name || '-')}</dd>
     <dt>Link download</dt><dd>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>` : 'belum tersedia'}</dd></dl>
-    ${u ? '<p class="hint" style="margin-top:10px">Kirim link ini ke tim untuk install. Kalau ada versi baru, aplikasi di HP tim otomatis menampilkan tombol update.</p>' : ''}`;
+    ${u ? `<div class="row gap" style="margin-top:12px"><button class="btn sm" id="apkCopy">Salin link</button><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Install aplikasi Tim Tracker dari link ini ya: ' + u)}">Bagikan via WA</a></div>
+    <p class="hint" style="margin-top:10px">Kirim link ini ke tim untuk install. Kalau ada versi baru, aplikasi di HP tim otomatis menampilkan tombol Update.</p>` : ''}`;
+  const b = $('#apkCopy');
+  if (b) b.onclick = () => navigator.clipboard.writeText(u).then(() => toast('Link disalin'));
 }
 async function saveCfg(e) {
   e.preventDefault();
